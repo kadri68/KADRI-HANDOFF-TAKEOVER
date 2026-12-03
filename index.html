@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="دليل عملي لاستخدام أوامر KADRI HANDOFF وKADRI TAKEOVER في OpenCode لنقل العمل بين النماذج.">
+  <title>دليل KADRI HANDOFF & TAKEOVER</title>
+  <style>
+    :root {
+      --bg: #f3f6fa;
+      --paper: #ffffff;
+      --ink: #172235;
+      --muted: #5d6b7e;
+      --line: #dce4ee;
+      --blue: #175cd3;
+      --blue-soft: #edf4ff;
+      --green: #137a4b;
+      --green-soft: #eaf8f0;
+      --amber: #956000;
+      --amber-soft: #fff6df;
+      --code: #111827;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: Tahoma, Arial, sans-serif;
+      line-height: 1.9;
+    }
+    .page { max-width: 920px; margin: 28px auto; padding: 0 16px; }
+    header {
+      background: linear-gradient(135deg, #102a56, #175cd3);
+      color: white; padding: 30px 26px; border-radius: 18px;
+      box-shadow: 0 10px 28px #17345c22;
+    }
+    header .eyebrow { opacity: .85; font-size: .9rem; }
+    h1 { margin: 8px 0 6px; font-size: clamp(1.55rem, 5vw, 2.25rem); }
+    header p { margin: 0; color: #e8f0ff; }
+    .meta { margin-top: 16px; font-size: .88rem; opacity: .9; }
+    main { background: var(--paper); margin-top: 18px; padding: 26px; border-radius: 18px; box-shadow: 0 5px 22px #17345c0d; }
+    h2 { font-size: 1.35rem; margin: 30px 0 12px; padding-bottom: 8px; border-bottom: 2px solid var(--line); }
+    h3 { font-size: 1.08rem; margin: 20px 0 8px; }
+    p { margin: 9px 0; }
+    ul, ol { padding-right: 25px; }
+    li { margin: 6px 0; }
+    .intro, .note, .success, .warning {
+      padding: 13px 16px; border-radius: 12px; margin: 14px 0;
+    }
+    .intro { background: var(--blue-soft); border-right: 4px solid var(--blue); }
+    .note { background: #f1f4f8; border-right: 4px solid #718096; }
+    .success { background: var(--green-soft); border-right: 4px solid var(--green); }
+    .warning { background: var(--amber-soft); border-right: 4px solid #d49a20; }
+    code, pre { font-family: Consolas, "Courier New", monospace; direction: ltr; }
+    code.inline { background: #edf1f6; padding: 2px 6px; border-radius: 5px; }
+    pre {
+      background: var(--code); color: #e8eef8; padding: 14px 16px;
+      border-radius: 10px; overflow-x: auto; white-space: pre;
+      text-align: left; margin: 10px 0 16px; font-size: .92rem;
+    }
+    .command { position: relative; }
+    .tag { display: inline-block; border-radius: 20px; padding: 2px 10px; font-size: .8rem; background: #e8eef8; color: #28466e; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0 18px; }
+    th, td { border: 1px solid var(--line); padding: 10px 12px; text-align: right; vertical-align: top; }
+    th { background: #f0f4f9; }
+    .flow { display: grid; grid-template-columns: 1fr; gap: 9px; margin: 15px 0; }
+    .flow div { border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; background: #fbfcfe; }
+    .arrow { text-align: center; color: var(--blue); font-weight: bold; line-height: 1; }
+    footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 20px 8px 8px; }
+    @media print {
+      body { background: white; }
+      .page { max-width: none; margin: 0; padding: 0; }
+      header, main { box-shadow: none; }
+      header { border-radius: 0; }
+      main { padding: 12px 0; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+      h2, h3 { break-after: avoid; }
+      pre, table, .note, .warning, .success { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div class="eyebrow">KADRI · دليل عملي لمستخدمي OpenCode على Termux</div>
+    <h1>دليل KADRI HANDOFF &amp; TAKEOVER</h1>
+    <p>كيف تنقل العمل من نموذج ذكاء اصطناعي إلى نموذج آخر دون إعادة شرح المشروع من البداية.</p>
+    <div class="meta">نسخة مرجعية تعليمية · 2 ديسمبر 2026</div>
+  </header>
+
+  <main>
+    <div class="intro">
+      <strong>الفكرة الأساسية:</strong>
+      <code class="inline">/handoff</code> يحضّر تقريراً منظماً عن حالة المشروع، و
+      <code class="inline">/takeover</code> يجعل النموذج التالي يقرأ التقرير ويفحص المشروع ثم يستأنف العمل.
+      التقرير المحفوظ هو حلقة الوصل بين النموذجين، وليس سجل المحادثة كاملاً.
+    </div>
+
+    <h2>1. لماذا نحتاج إلى HANDOFF؟</h2>
+    <p>أثناء العمل على مشروع طويل، مثل <strong>موسوعة OpenCode عربية+</strong>، قد ينتهي رصيد النموذج أو نرغب في الانتقال إلى نموذج آخر. النموذج الجديد لا ينبغي أن يبدأ بالتخمين أو أن يعيد إنجاز ما تم بالفعل.</p>
+    <p>لذلك نحفظ حالة المشروع في ملف داخل المشروع نفسه، يتضمن الهدف، وما اكتمل، وما بقي، وآخر نقطة توقف، والملفات المهمة، والاختبارات والقرارات.</p>
+
+    <h2>2. الفرق بين الأمرين</h2>
+    <table>
+      <thead><tr><th>الأمر</th><th>مهمته</th><th>متى أستخدمه؟</th></tr></thead>
+      <tbody>
+        <tr><td><code class="inline">/handoff</code></td><td>إعداد تقرير تسليم وحفظه في المشروع.</td><td>قبل تغيير النموذج، أو عند نهاية مرحلة عمل.</td></tr>
+        <tr><td><code class="inline">/takeover</code></td><td>قراءة تقرير التسليم، والتحقق من حالة الملفات، واستلام المهمة.</td><td>بعد اختيار النموذج الجديد أو فتح جلسة جديدة.</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3. أين توجد أوامر OpenCode؟</h2>
+    <p>في إعداد المستخدم على Termux، توجد ملفات الأوامر المخصصة في:</p>
+    <pre>~/.config/opencode/commands/</pre>
+    <p>الملفان الأساسيان اللذان نحتاجهما:</p>
+    <pre>handoff.md
+takeover.md</pre>
+    <p>وقد تأكد وجودهما في جهاز المستخدم، إلى جانب ملفات أخرى:</p>
+    <pre>handoff.md
+handoff.md.bak-20261202-223440
+resume.md
+takeover.md
+testkadri.md</pre>
+    <div class="success">
+      <strong>حالة التحقق:</strong> ظهور الملفين في المجلد يعني أن ملفي تعريف الأمرين موجودان. يجب أيضاً التأكد من ظهورهما داخل قائمة أوامر OpenCode بعد إعادة تشغيل الخدمة.
+    </div>
+
+    <h3>إعادة تحميل الأوامر عند عدم ظهورها</h3>
+    <p>إذا أنشأت أمراً جديداً ولم يظهر في واجهة OpenCode، أعد تشغيل خدمة OpenCode:</p>
+    <pre>opencode2 service restart</pre>
+    <p>ثم افتح قائمة الأوامر واكتب <code class="inline">/</code> وابحث عن <code class="inline">/handoff</code> و<code class="inline">/takeover</code>.</p>
+
+    <h2>4. كيف أدخل إلى مجلد الموسوعة؟</h2>
+    <p>لا تشغّل <code class="inline">/handoff</code> من مجلد المنزل <code class="inline">~</code> أو من مجلد المشاريع العام. يجب أن تكون داخل مجلد المشروع الصحيح؛ لأن تقرير التسليم يُحفظ بمسار نسبي داخل المشروع.</p>
+
+    <h3>الخطوة الأولى: عرض مجلدات المشاريع</h3>
+    <pre>ls ~/storage/shared/Documents/agy/projects/</pre>
+    <p>ابحث في النتيجة عن اسم مجلد الموسوعة.</p>
+
+    <h3>الخطوة الثانية: الدخول إلى المجلد</h3>
+    <p>استبدل <code class="inline">اسم-مجلد-الموسوعة</code> بالاسم الحقيقي الذي ظهر في القائمة:</p>
+    <pre>cd ~/storage/shared/Documents/agy/projects/اسم-مجلد-الموسوعة</pre>
+
+    <h3>الخطوة الثالثة: التحقق من المكان</h3>
+    <pre>pwd
+ls -la</pre>
+    <p>يعرض الأمر <code class="inline">pwd</code> المسار الحالي، ويعرض <code class="inline">ls -la</code> محتويات المجلد بما فيها الملفات والمجلدات المخفية.</p>
+    <div class="warning">
+      لا تكتب اسم مجلد تخميناً. اعرض القائمة أولاً، ثم استخدم الاسم المطابق تماماً. إذا احتوى الاسم على مسافات، ضع المسار بين علامتي اقتباس.
+    </div>
+
+    <h2>5. السيناريو الأفضل: النموذج القديم ما زال يعمل</h2>
+    <ol>
+      <li>افتح مشروع الموسوعة في OpenCode.</li>
+      <li>تحقق أنك داخل مجلد المشروع الصحيح.</li>
+      <li>اكتب الأمر التالي في واجهة OpenCode:</li>
+    </ol>
+    <pre>/handoff</pre>
+    <ol start="4">
+      <li>انتظر حتى ينتهي النموذج من مراجعة العمل وكتابة التقرير.</li>
+      <li>تحقق من وجود ملف التقرير في المسار التالي داخل المشروع:</li>
+    </ol>
+    <pre>.opencode/HANDOFF.md</pre>
+    <ol start="6">
+      <li>اختر النموذج الجديد، مع البقاء داخل المشروع نفسه.</li>
+      <li>اكتب:</li>
+    </ol>
+    <pre>/takeover</pre>
+    <ol start="8">
+      <li>اقرأ ملخص الاستلام، وتأكد من أن النموذج فهم المرحلة الحالية قبل تكليفه بالمتابعة.</li>
+    </ol>
+
+    <h2>6. ماذا أفعل إذا انتهى رصيد النموذج فجأة؟</h2>
+    <p>هذه أهم حالة ينبغي الاستعداد لها. إذا ظهرت رسالة مثل:</p>
+    <pre>Free usage limit reached.</pre>
+    <p>وأصبح النموذج عاجزاً عن تنفيذ أوامر جديدة، فلا تعتمد عليه لإنشاء تقرير HANDOFF.</p>
+    <ol>
+      <li>لا تكرر الطلب على النموذج المنتهي رصيده إذا كان لا يستطيع الاستجابة.</li>
+      <li>اختر نموذجاً آخر من قائمة النماذج.</li>
+      <li>ابقَ في مجلد المشروع نفسه.</li>
+      <li>نفّذ <code class="inline">/takeover</code>.</li>
+      <li>دع النموذج الجديد يفحص الملفات والوثائق وسجل Git المتاح.</li>
+      <li>اطلب منه أن يوضح ما استطاع التحقق منه، وما بقي غير مؤكد، قبل متابعة التعديلات.</li>
+    </ol>
+    <div class="warning">
+      <strong>حدود الاستعادة:</strong> إذا لم يكن تقرير HANDOFF قد أُنشئ من قبل، فلن يستطيع النموذج الجديد قراءة محادثة النموذج القديم تلقائياً لمجرد تغيير النموذج. يمكنه استعادة معلومات من ملفات المشروع، وملفات التوثيق، وسجل Git، لكنه قد يحتاج إلى توضيح منك بشأن بعض القرارات أو آخر نقطة توقف.
+    </div>
+
+    <h2>7. التسلسل العملي المختصر</h2>
+    <div class="flow">
+      <div><strong>1 · داخل مجلد المشروع</strong><br>افتح مشروع الموسوعة الصحيح في OpenCode.</div>
+      <div class="arrow">↓</div>
+      <div><strong>2 · النموذج القديم</strong><br>نفّذ <code class="inline">/handoff</code> ما دام قادراً على العمل.</div>
+      <div class="arrow">↓</div>
+      <div><strong>3 · تقرير محفوظ</strong><br>تأكد من وجود <code class="inline">.opencode/HANDOFF.md</code>.</div>
+      <div class="arrow">↓</div>
+      <div><strong>4 · النموذج الجديد</strong><br>اختر النموذج الجديد في المشروع نفسه.</div>
+      <div class="arrow">↓</div>
+      <div><strong>5 · استلام المهمة</strong><br>نفّذ <code class="inline">/takeover</code> وراجع تقرير الاستلام.</div>
+      <div class="arrow">↓</div>
+      <div><strong>6 · متابعة آمنة</strong><br>اطلب متابعة العمل بعد التأكد من فهم الحالة والمهام المتبقية.</div>
+    </div>
+
+    <h2>8. قواعد مهمة لحماية المشروع</h2>
+    <ul>
+      <li>أنشئ تقرير HANDOFF عند نهاية كل وحدة أو مرحلة مهمة، ولا تنتظر نفاد الرصيد.</li>
+      <li>قبل الانتقال المخطط إلى نموذج آخر، أنشئ تقريراً حديثاً.</li>
+      <li>شغّل الأمرين من داخل جذر المشروع الصحيح.</li>
+      <li>لا تعتبر تقرير HANDOFF بديلاً عن ملفات المشروع؛ إنه دليل يوجّه النموذج إلى ما ينبغي فحصه.</li>
+      <li>اطلب من النموذج الجديد التحقق من الحالة الفعلية، لا أن يثق بالتقرير وحده.</li>
+      <li>لا تسمح بحذف ملفات أو إعادة بناء أجزاء مكتملة دون سبب واضح وموافقتك عند الحاجة.</li>
+      <li>لا تضع كلمات المرور أو مفاتيح API أو الرموز السرية في تقرير التسليم.</li>
+      <li>احتفظ بنسخ احتياطية من الملفات المهمة، واستعمل Git لحفظ التغييرات متى كان ذلك مناسباً.</li>
+    </ul>
+
+    <h2>9. قائمة مراجعة سريعة قبل التسليم</h2>
+    <ul>
+      <li>هل أنا داخل مجلد المشروع الصحيح؟</li>
+      <li>هل النموذج القديم ما زال قادراً على تنفيذ الأوامر؟</li>
+      <li>هل نفّذت <code class="inline">/handoff</code>؟</li>
+      <li>هل تأكدت من وجود <code class="inline">.opencode/HANDOFF.md</code>؟</li>
+      <li>هل اخترت النموذج الجديد داخل المشروع نفسه؟</li>
+      <li>هل نفّذت <code class="inline">/takeover</code>؟</li>
+      <li>هل راجعت فهم النموذج الجديد قبل السماح له بمتابعة التعديلات؟</li>
+    </ul>
+
+    <h2>10. أوامر Termux التي نحتاجها كثيراً</h2>
+    <table>
+      <thead><tr><th>الغرض</th><th>الأمر</th></tr></thead>
+      <tbody>
+        <tr><td>عرض مجلدات المشاريع</td><td><code>ls ~/storage/shared/Documents/agy/projects/</code></td></tr>
+        <tr><td>الدخول إلى مجلد مشروع</td><td><code>cd المسار-الصحيح</code></td></tr>
+        <tr><td>معرفة المجلد الحالي</td><td><code>pwd</code></td></tr>
+        <tr><td>عرض الملفات المخفية أيضاً</td><td><code>ls -la</code></td></tr>
+        <tr><td>إعادة تشغيل خدمة OpenCode</td><td><code>opencode2 service restart</code></td></tr>
+      </tbody>
+    </table>
+
+    <div class="intro">
+      <strong>تذكّر:</strong> أفضل ممارسة هي أن تجعل التسليم عادة دورية، لا إجراءً طارئاً عند نفاد الرصيد. تقرير حديث ومحفوظ داخل المشروع يجعل انتقال العمل أكثر انتظاماً ويقلل احتمال ضياع القرارات أو تكرار الإنجاز.
+    </div>
+  </main>
+  <footer>
+    KADRI · دليل شخصي للتعلم والرجوع إليه · OpenCode على Android / Termux
+  </footer>
+</div>
+</body>
+</html>
